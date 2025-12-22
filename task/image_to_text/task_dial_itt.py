@@ -11,8 +11,8 @@ from task._models.role import Role
 
 
 async def _put_image() -> Attachment:
-    file_name = 'dialx-banner.png'
-    image_path = Path(__file__).parent.parent.parent / file_name
+    file_name = 'ask_ai.png'
+    image_path = Path(__file__).parent/ file_name
     mime_type_png = 'image/png'
 
     # TODO:
@@ -26,7 +26,25 @@ async def _put_image() -> Attachment:
     #    - title=file_name
     #    - url=attachment.get("url")
     #    - type=mime_type_png
-    raise NotImplementedError
+
+    async with DialBucketClient(API_KEY, DIAL_URL) as bucket_client:
+        with open(image_path, "rb") as f:
+            image_bytes = f.read()
+            image_content = BytesIO(image_bytes)
+            attachment = await bucket_client.put_file(
+                name=file_name,
+                mime_type=mime_type_png,
+                content=image_content
+            )
+
+    return Attachment(
+                title=file_name,
+                url=attachment.get("url"),
+                type=mime_type_png
+            )
+
+
+
 
 
 def start() -> None:
@@ -49,7 +67,25 @@ def start() -> None:
     #        adapts this attachment to Message content in appropriate format for Model.
     #  TRY THIS APPROACH WITH DIFFERENT MODELS!
     #  Optional: Try upload 2+ pictures for analysis
-    raise NotImplementedError
 
+    dalle_client = DialModelClient(deployment_name='anthropic.claude-v3-haiku',
+        endpoint=DIAL_CHAT_COMPLETIONS_ENDPOINT, api_key=API_KEY)
 
+    attachment = asyncio.run(_put_image())
+
+    print(attachment)
+
+    dalle_client.get_completion(
+        [
+            Message(
+                role=Role.USER,
+                content= "What do you see on this picture?",
+                custom_content=CustomContent(
+                    attachments=[attachment]
+                )
+            )
+
+        ]
+
+    )
 start()
