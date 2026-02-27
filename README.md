@@ -1,5 +1,7 @@
 # Image Generation and Analysis with DIAL API
 
+Test PR with title and description
+
 A Python implementation task to work with AI image generation and analysis capabilities via DIAL API
 
 ## 🎓 Learning Goals
