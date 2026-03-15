@@ -40,7 +40,22 @@ async def _save_images(attachments: list[Attachment]):
     #  1. Create DIAL bucket client
     #  2. Iterate through Images from attachments, download them and then save here
     #  3. Print confirmation that image has been saved locally
-    raise NotImplementedError
+    async with DialBucketClient(api_key=API_KEY, base_url=DIAL_URL) as client:
+        for i, attachment in enumerate(attachments):
+            if not attachment.url:
+                continue
+            image_bytes = await client.get_file(attachment.url)
+            mime_to_ext = {
+                'image/png': 'png',
+                'image/jpeg': 'jpg',
+                'image/webp': 'webp',
+            }
+            ext = mime_to_ext.get(attachment.type or '', 'png')
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            file_name = f'generated_image_{timestamp}_{i}.{ext}'
+            with open(file_name, 'wb') as f:
+                f.write(image_bytes)
+            print(f'Saved image: {file_name}')
 
 
 def start() -> None:
@@ -51,7 +66,25 @@ def start() -> None:
     #  4. Try to configure the picture for output via `custom_fields` parameter.
     #    - Documentation: See `custom_fields`. https://dialx.ai/dial_api#operation/sendChatCompletionRequest
     #  5. Test it with the 'imagegeneration@005' (Google image generation model)
-    raise NotImplementedError
+    client = DialModelClient(
+        endpoint=DIAL_CHAT_COMPLETIONS_ENDPOINT,
+        deployment_name='gpt-image-1-mini-2025-10-06',
+        api_key=API_KEY,
+    )
+    response = client.get_completion(
+        messages=[
+            Message(role=Role.USER, content='Sunny day on Bali')
+        ],
+        #custom_fields={
+        #    'size': Size.square,
+        #    'style': Style.vivid,
+        #    'quality': Quality.standard,
+        #},
+    )
+    if response.custom_content and response.custom_content.attachments:
+        asyncio.run(_save_images(response.custom_content.attachments))
+    else:
+        print('No attachments in response')
 
 
 start()
